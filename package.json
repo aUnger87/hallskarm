@@ -1,0 +1,21 @@
+{
+  "name": "hallskarm",
+  "version": "1.0.0",
+  "description": "Familjedashboard för e-ink (800x480) – renderas i GitHub Actions",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node --env-file-if-exists=.env src/build.js",
+    "preview": "node --env-file-if-exists=.env src/build.js --mock",
+    "find-stop": "node --env-file-if-exists=.env scripts/find-stop.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "node-ical": "^0.20.1",
+    "playwright": "^1.65.1",
+    "sharp": "^0.34.0"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}

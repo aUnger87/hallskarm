@@ -1,0 +1,25 @@
+{
+  "timezone": "Europe/Stockholm",
+  "weather": {
+    "lat": 57.7705,
+    "lon": 12.269
+  },
+  "vasttrafik": {
+    "stopAreaGid": "9021014017130000",
+    "label": "Mot Göteborg",
+    "directionContains": "Göteborg",
+    "maxDepartures": 4,
+    "transportModes": [
+      "train"
+    ]
+  },
+  "calendar": {
+    "daysAhead": 3,
+    "maxRows": 9
+  },
+  "skolmat": {
+    "pageUrl": "https://lerum.se/utbildning-och-barnomsorg/gemensamt-for-forskolor-och-skolor-i-lerums-kommun/maltider/matsedel-grundskola-och-gymnasium-hostterminen-2026",
+    "indexUrl": "https://lerum.se/utbildning-och-barnomsorg/gemensamt-for-forskolor-och-skolor-i-lerums-kommun/maltider",
+    "switchToTomorrowAt": 13
+  }
+}

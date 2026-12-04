@@ -1,0 +1,59 @@
+name: Bygg hallskärm
+
+on:
+  schedule:
+    # Tider i UTC. Svensk vintertid = UTC+1, sommartid = UTC+2.
+    - cron: '*/10 4-7 * * *'    # ca 05–09: var 10:e minut
+    - cron: '0,30 8-20 * * *'   # dagtid och kväll: varje halvtimme
+  workflow_dispatch: {}         # kör manuellt från fliken Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: hallskarm
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cacha Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Rendera skärmen
+        run: npm run build
+        env:
+          TZ: Europe/Stockholm
+          VT_AUTH_KEY: ${{ secrets.VT_AUTH_KEY }}
+          VT_CLIENT_ID: ${{ secrets.VT_CLIENT_ID }}
+          VT_CLIENT_SECRET: ${{ secrets.VT_CLIENT_SECRET }}
+          ICAL_URL: ${{ secrets.ICAL_URL }}
+          SECRET_PATH: ${{ secrets.SECRET_PATH }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
