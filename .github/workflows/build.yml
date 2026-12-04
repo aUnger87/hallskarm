@@ -2,9 +2,9 @@ name: Bygg hallskärm
 
 on:
   schedule:
-    # Tider i UTC. Svensk vintertid = UTC+1, sommartid = UTC+2.
-    - cron: '*/10 4-7 * * *'    # ca 05–09: var 10:e minut
-    - cron: '0,30 8-20 * * *'   # dagtid och kväll: varje halvtimme
+    # Reserv om cron-job.org skulle sluta fungera. Huvudschemat (var 5:e minut)
+    # startas utifrån av cron-job.org via workflow_dispatch. Tider i UTC.
+    - cron: '0 4-21 * * *'      # en gång i timmen dagtid
   workflow_dispatch: {}         # kör manuellt från fliken Actions
 
 permissions:

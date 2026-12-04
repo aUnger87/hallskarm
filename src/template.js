@@ -66,8 +66,8 @@ function departureBlock(deps, label, now) {
   return `<h2>${esc(label)}</h2>
     ${deps
       .map((d) => {
-        const mins = Math.max(0, Math.round((d.actual - now) / 60000));
-        const status = d.cancelled ? '<span class="flag">Inställd</span>' : d.delayMin >= 2 ? `<span class="flag">+${d.delayMin} min</span>` : mins < 60 ? `<span class="in">${mins} min</span>` : "<span></span>";
+        // Ingen nedräkning ("9 min") – den blir fel så fort bilden är några minuter gammal
+        const status = d.cancelled ? '<span class="flag">Inställd</span>' : d.delayMin >= 1 ? `<span class="flag">+${d.delayMin} min</span>` : '<span></span>';
         return `<div class="dep${d.cancelled ? ' cancelled' : ''}">
           <span class="clock">${hhmm(d.cancelled ? d.planned : d.actual)}</span>
           <span class="line">${esc(d.line)}</span>
