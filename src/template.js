@@ -114,7 +114,48 @@ function lunchBlock(lunch) {
   return `<div class="lunch-label">${label}</div><div class="dishes">${lines.slice(0, 2).join('')}</div>`;
 }
 
-export function renderHtml({ weather, departures, events, lunch, now, config }) {
+const kr = (p) => p.toFixed(2).replace('.', ',');
+const hh = (d) => hhmm(d).slice(0, 2);
+
+// Elpris i sidfoten: billigaste blocket i natt + staplar för kommande 24 timmar (vita på svart)
+function elprisBlock(el) {
+  if (!el) return '';
+  const text = el.charge
+    ? `<span class="el-k">Billigast i natt</span><span class="el-v">${hh(el.charge.start)}–${hh(el.charge.end)} <small>${kr(el.charge.avg)} kr</small></span>`
+    : `<span class="el-k">Nattens priser kommer kl 13</span><span class="el-v"><small>Nu</small> ${kr(el.now)} kr</span>`;
+
+  const hours = el.hours.slice(0, 24);
+  const prices = hours.map((x) => x.price);
+  const [min, max] = [Math.min(...prices), Math.max(...prices)];
+  const inCharge = (x) => el.charge && x.start >= el.charge.start && x.start < el.charge.end;
+  const W = 6, GAP = 1.5, H = 36;
+  const bars = hours
+    .map((x, i) => {
+      const bh = Math.round(5 + ((x.price - min) / (max - min || 1)) * (H - 9));
+      // Billigaste timmarna: breda fyllda staplar. Övriga: smala, så att blocket syns direkt.
+      const [bw, off] = inCharge(x) ? [W, 0] : [2, (W - 2) / 2];
+      return `<rect x="${(i * (W + GAP) + off).toFixed(1)}" y="${H - bh}" width="${bw}" height="${bh}" fill="#fff"/>`;
+    })
+    .join('');
+  const width = hours.length * (W + GAP);
+  return `<div class="el"><div class="el-text">${text}</div>
+    <svg width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" xmlns="http://www.w3.org/2000/svg">${bars}</svg></div>`;
+}
+
+// Liten svensk flagga på stång (svartvit: svart duk, vitt kors)
+const flagIcon = `<svg class="flag-icon" width="26" height="17" viewBox="0 0 22 14" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="22" height="14" fill="#000"/>
+  <rect x="6" y="0" width="3" height="14" fill="#fff"/><rect x="0" y="5.5" width="22" height="3" fill="#fff"/></svg>`;
+
+// Namnsdag under datumet. Har någon i familjen namnsdag blir det fetstil och flagga.
+function namesLine(n) {
+  if (!n || !n.names.length) return '';
+  if (n.family.length) return `<p class="names fam">${flagIcon}Grattis ${esc(n.family.join(' och '))} på namnsdagen!</p>`;
+  const flag = n.flag ? `${flagIcon}${esc(n.flag)} · ` : '';
+  return `<p class="names">${flag}Namnsdag: ${esc(n.names.join(', '))}</p>`;
+}
+
+export function renderHtml({ weather, departures, events, lunch, elpris, namnsdag, now, config }) {
   const day = weekday(now);
   const lunchHtml = lunchBlock(lunch);
 
@@ -139,10 +180,10 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
   h1 { display: flex; align-items: flex-end; gap: 10px; }
   h1 .candy { flex: none; margin-bottom: -4px; }
 
-  .agenda { margin-top: 16px; }
+  .agenda { margin-top: 10px; }
   .day h2 { font: 800 21px/1 var(--cond); margin: 10px 0 4px; border-bottom: 3px solid var(--ink); padding-bottom: 3px; }
   .day:first-child h2 { margin-top: 0; }
-  .event { display: grid; grid-template-columns: 118px 1fr; align-items: baseline; height: 29px; }
+  .event { display: grid; grid-template-columns: 118px 1fr; align-items: baseline; height: 27px; }
   .when { font: 800 22px/1 var(--cond); white-space: nowrap; }
   .when .end { font-weight: 600; }
   .until { font-weight: 400; font-size: 16px; }
@@ -171,6 +212,13 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
   .dishes { display: flex; flex-direction: column; min-width: 0; font: 400 17px/1.2 var(--text); }
   .dishes span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dishes .note { font-weight: 700; }
+  .el { margin-left: auto; flex: none; display: flex; align-items: flex-end; gap: 12px; }
+  .el-text { display: flex; flex-direction: column; align-items: flex-end; }
+  .el-k { font: 400 13px/1.1 var(--text); }
+  .el-v { font: 800 24px/1 var(--cond); }
+  .el-v small { font: 600 16px/1 var(--cond); }
+  .names { font: 400 15px/1 var(--text); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .names.fam { font-weight: 700; }
   .missing { font: 700 17px/1.3 var(--text); margin-top: 8px; }
 </style></head>
 <body>
@@ -179,6 +227,7 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
       <div>
         <h1>${esc(day.charAt(0).toUpperCase() + day.slice(1))}${isSaturday(now) ? candyBag(66) : ''}</h1>
         <p class="date">${esc(dayMonth(now))}, vecka ${isoWeek(now)}</p>
+        ${namesLine(namnsdag)}
       </div>
       <div class="corner">
         <p class="stamp">Uppdaterad ${hhmm(now)}</p>
@@ -191,6 +240,6 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
     <div class="weather">${weatherBlock(weather)}</div>
     <div class="transit">${departureBlock(departures, config.vasttrafik.label, now)}</div>
   </aside>
-  <footer>${lunchHtml}</footer>
+  <footer>${lunchHtml}${elprisBlock(elpris)}</footer>
 </body></html>`;
 }

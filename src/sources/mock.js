@@ -30,6 +30,23 @@ export function mockData(now = new Date()) {
       { title: 'Tandläkare', start: at(2, 14, 15), end: at(2, 15), allDay: false },
       { title: 'Fredagsmys hos mormor', start: at(2, 18, 0), end: at(2, 21), allDay: false },
     ].filter((e) => e.end > now || e.allDay),
+    elpris: (() => {
+      const base = Math.floor(now.getTime() / 3600000) * 3600000;
+      const curve = (d) => 1.1 + 0.6 * Math.sin(((hourOf(d) - 6) / 24) * 2 * Math.PI) + (hourOf(d) >= 17 && hourOf(d) <= 19 ? 0.5 : 0);
+      const hours = Array.from({ length: 24 }, (_, i) => {
+        const start = new Date(base + i * 3600000);
+        return { start, price: curve(start) };
+      });
+      const night = hours.filter((x) => hourOf(x.start) >= 0 && hourOf(x.start) < 8);
+      const s = night.length >= 3 ? night.slice(1, 4) : null;
+      return {
+        now: hours[0].price,
+        hours,
+        charge: s && { start: s[0].start, end: new Date(s[2].start.getTime() + 3600000), avg: s.reduce((a, x) => a + x.price, 0) / 3 },
+        pending: !s,
+      };
+    })(),
+    namnsdag: { names: ['Nikolaus', 'Niklas'], family: [], flag: '' },
     lunch: {
       label: hourOf(now) >= 13 ? 'Imorgon' : 'Idag',
       note: '',

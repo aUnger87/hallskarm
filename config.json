@@ -21,5 +21,19 @@
     "pageUrl": "https://lerum.se/utbildning-och-barnomsorg/gemensamt-for-forskolor-och-skolor-i-lerums-kommun/maltider/matsedel-grundskola-och-gymnasium-hostterminen-2026",
     "indexUrl": "https://lerum.se/utbildning-och-barnomsorg/gemensamt-for-forskolor-och-skolor-i-lerums-kommun/maltider",
     "switchToTomorrowAt": 13
+  },
+  "elpris": {
+    "area": "SE3",
+    "chargeHours": 3,
+    "nightFrom": 18,
+    "nightTo": 8
+  },
+  "namnsdag": {
+    "family": [
+      "Alexander",
+      "Lena",
+      "Vilma",
+      "Lilly"
+    ]
   }
 }

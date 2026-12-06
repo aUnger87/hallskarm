@@ -7,6 +7,8 @@ import { getWeather } from './sources/weather.js';
 import { getDepartures, authKeyFromEnv } from './sources/vasttrafik.js';
 import { getEvents } from './sources/calendar.js';
 import { getLunch } from './sources/skolmat.js';
+import { getElpris } from './sources/elpris.js';
+import { getNamnsdag } from './sources/namnsdag.js';
 import { mockData } from './sources/mock.js';
 import { renderHtml } from './template.js';
 import { hourOf } from './time.js';
@@ -34,6 +36,8 @@ const data = useMock
       departures: await safe('västtrafik', () => getDepartures(config.vasttrafik, authKeyFromEnv(env), now)),
       events: await safe('kalender', () => getEvents(env.ICAL_URL ?? '', config.calendar, now)),
       lunch: await safe('skolmat', () => getLunch(config.skolmat, now)),
+      elpris: config.elpris ? await safe('elpris', () => getElpris(config.elpris, now)) : null,
+      namnsdag: config.namnsdag ? await safe('namnsdag', () => getNamnsdag(config.namnsdag, now)) : null,
     };
 
 const html = renderHtml({ ...data, now, config });
