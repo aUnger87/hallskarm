@@ -1,11 +1,34 @@
 // HTML-mallen för 800×480. Ren svart/vit design: inga gråtoner, kraftiga vikter.
 import { icon } from './icons.js';
 import { hhmm, weekday, dayMonth, isoWeek, relativeDayLabel, dayKey } from './time.js';
+import { adventCandles, candyBag, isSaturday } from './festive.js';
 
 const esc = (s = '') =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const missing = (text) => `<p class="missing">${esc(text)}</p>`;
+
+const shortDay = (date) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', weekday: 'short' }).format(date).replace('.', '');
+
+// "17:00–18:30". Saknas sluttid eller är den samma som start visas bara starttiden.
+function when(e) {
+  if (e.allDay) return 'Heldag';
+  const start = hhmm(e.start);
+  if (!e.end || e.end <= e.start) return start;
+  if (dayKey(e.end) !== dayKey(e.start)) return `${start}–`;
+  return `${start}<span class="end">–${hhmm(e.end)}</span>`;
+}
+
+// Händelser som slutar en annan dag får en notis efter titeln: "(till tis 10:00)"
+function untilNote(e) {
+  if (!e.end || e.end <= e.start) return '';
+  if (e.allDay) {
+    const last = new Date(e.end.getTime() - 86400000); // heldagars sluttid är exklusiv
+    return dayKey(last) !== dayKey(e.start) ? ` <span class="until">(t.o.m. ${shortDay(last)})</span>` : '';
+  }
+  return dayKey(e.end) !== dayKey(e.start) ? ` <span class="until">(till ${shortDay(e.end)} ${hhmm(e.end)})</span>` : '';
+}
 
 function agenda(events, now, maxRows) {
   if (!events) return missing('Kalendern gick inte att hämta');
@@ -35,8 +58,8 @@ function agenda(events, now, maxRows) {
         ${g.items
           .map(
             (e) => `<div class="event">
-              <span class="when">${e.allDay ? 'Heldag' : hhmm(e.start)}</span>
-              <span class="what">${esc(e.title)}</span>
+              <span class="when">${when(e)}</span>
+              <span class="what">${esc(e.title)}${untilNote(e)}</span>
             </div>`
           )
           .join('')}
@@ -110,13 +133,19 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
   header { display: flex; align-items: baseline; justify-content: space-between; }
   h1 { font: 800 92px/0.8 var(--cond); letter-spacing: -1px; }
   .date { font: 600 22px/1 var(--cond); margin-top: 8px; }
-  .stamp { font-size: 13px; align-self: flex-start; }
+  .stamp { font-size: 13px; }
+  .corner { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
+  .advent { display: block; margin-top: 2px; }
+  h1 { display: flex; align-items: flex-end; gap: 10px; }
+  h1 .candy { flex: none; margin-bottom: -4px; }
 
   .agenda { margin-top: 16px; }
   .day h2 { font: 800 21px/1 var(--cond); margin: 10px 0 4px; border-bottom: 3px solid var(--ink); padding-bottom: 3px; }
   .day:first-child h2 { margin-top: 0; }
-  .event { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; height: 29px; }
-  .when { font: 800 22px/1 var(--cond); }
+  .event { display: grid; grid-template-columns: 118px 1fr; align-items: baseline; height: 29px; }
+  .when { font: 800 22px/1 var(--cond); white-space: nowrap; }
+  .when .end { font-weight: 600; }
+  .until { font-weight: 400; font-size: 16px; }
   .what { font: 700 19px/1.2 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .right { border-left: 4px solid var(--ink); padding: 16px 18px 0 20px; display: flex; flex-direction: column; }
@@ -148,10 +177,13 @@ export function renderHtml({ weather, departures, events, lunch, now, config }) 
   <main class="left">
     <header>
       <div>
-        <h1>${esc(day.charAt(0).toUpperCase() + day.slice(1))}</h1>
+        <h1>${esc(day.charAt(0).toUpperCase() + day.slice(1))}${isSaturday(now) ? candyBag(66) : ''}</h1>
         <p class="date">${esc(dayMonth(now))}, vecka ${isoWeek(now)}</p>
       </div>
-      <p class="stamp">Uppdaterad ${hhmm(now)}</p>
+      <div class="corner">
+        <p class="stamp">Uppdaterad ${hhmm(now)}</p>
+        ${adventCandles(now)}
+      </div>
     </header>
     <div class="agenda">${agenda(events, now, config.calendar.maxRows)}</div>
   </main>
