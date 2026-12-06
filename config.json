@@ -30,10 +30,46 @@
   },
   "namnsdag": {
     "family": [
-      "Alexander",
-      "Lena",
-      "Vilma",
-      "Lilly"
+      {
+        "name": "Alexander",
+        "names": [
+          "Alexander",
+          "Hans"
+        ]
+      },
+      {
+        "name": "Lena",
+        "names": [
+          "Lena",
+          "Maria"
+        ]
+      },
+      {
+        "name": "Noel",
+        "names": [
+          "Noel",
+          "Hans",
+          "Alfred"
+        ]
+      },
+      {
+        "name": "Wilma",
+        "names": [
+          "Wilma",
+          "Vilma",
+          "Elvy",
+          "Maria"
+        ]
+      },
+      {
+        "name": "Lilly",
+        "names": [
+          "Lilly",
+          "Ruth",
+          "Rut",
+          "Sofia"
+        ]
+      }
     ]
   }
 }
