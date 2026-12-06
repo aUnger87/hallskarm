@@ -41,5 +41,10 @@ export async function getEvents(icsUrl, { daysAhead = 3 }, now = new Date()) {
     }
   }
 
+  // Syns i bygg-loggen på GitHub: visar vilken kalender som lästes utan att avslöja länken
+  const total = Object.values(data).filter((e) => e.type === 'VEVENT').length;
+  const name = data.vcalendar?.['WR-CALNAME'] ?? '';
+  console.log(`kalender: "${name}", ${total} händelser i flödet, ${out.length} inom ${daysAhead} dagar`);
+
   return out.sort((a, b) => a.start - b.start || Number(b.allDay) - Number(a.allDay));
 }
