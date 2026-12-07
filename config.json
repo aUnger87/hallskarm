@@ -27,7 +27,10 @@
     "chargeHours": 3,
     "nightFrom": 18,
     "nightTo": 8,
-    "vat": 0.25
+    "vat": 0.25,
+    "_kommentar": "Totalpris per kWh: (spot + gridFee + energyTax) × (1 + vat). gridFee = Lerum Energis överföringsavgift 2026, energyTax = energiskatt 2026, båda exkl. moms i kr/kWh.",
+    "gridFee": 0.3116,
+    "energyTax": 0.36
   },
   "namnsdag": {
     "family": [

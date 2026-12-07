@@ -1,4 +1,5 @@
-// Spotpris för el från elprisetjustnu.se (öppet API, ingen nyckel). API:t ger spotpris utan moms; `vat` (standard 0,25) läggs på här. Nätavgift och energiskatt ingår inte.
+// Spotpris för el från elprisetjustnu.se (öppet API, ingen nyckel). API:t ger spotpris utan moms. Här läggs elnätets överföringsavgift (`gridFee`) och energiskatt
+// (`energyTax`) till, båda i kr/kWh exkl. moms, och sedan moms (`vat`). Fasta avgifter ingår inte.
 // Morgondagens priser publiceras runt kl. 13. Priserna kommer per kvart och slås ihop till timmar här.
 import { dayKey, addDays, hourOf } from '../time.js';
 
@@ -13,13 +14,13 @@ async function fetchDay(date, area) {
 }
 
 /** Kvartspriser → [{ start: Date, price }] per hel timme (medelvärde) */
-function toHours(rows, vat = 0) {
+function toHours(rows, { vat = 0, gridFee = 0, energyTax = 0 } = {}) {
   const byHour = new Map();
   for (const r of rows) {
     const t = new Date(r.time_start);
     const key = Math.floor(t.getTime() / HOUR) * HOUR;
     const b = byHour.get(key) ?? { sum: 0, n: 0 };
-    b.sum += r.SEK_per_kWh * (1 + vat);
+    b.sum += (r.SEK_per_kWh + gridFee + energyTax) * (1 + vat);
     b.n += 1;
     byHour.set(key, b);
   }
@@ -47,9 +48,12 @@ function cheapestBlock(hours, len) {
  * - charge: billigaste blocket på `chargeHours` timmar i natt (från nightFrom till nightTo),
  *   eller null med pending=true om nattens priser inte är publicerade än
  */
-export async function getElpris({ area = 'SE3', chargeHours = 3, nightFrom = 18, nightTo = 8, vat = 0.25 } = {}, now = new Date()) {
+export async function getElpris(
+  { area = 'SE3', chargeHours = 3, nightFrom = 18, nightTo = 8, vat = 0.25, gridFee = 0, energyTax = 0 } = {},
+  now = new Date(),
+) {
   const [today, tomorrow] = await Promise.all([fetchDay(now, area), fetchDay(addDays(now, 1), area)]);
-  const all = toHours([...today, ...tomorrow], vat);
+  const all = toHours([...today, ...tomorrow], { vat, gridFee, energyTax });
   if (!all.length) throw new Error('inga elpriser');
 
   const thisHour = Math.floor(now.getTime() / HOUR) * HOUR;
