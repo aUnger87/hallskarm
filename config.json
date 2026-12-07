@@ -26,7 +26,8 @@
     "area": "SE3",
     "chargeHours": 3,
     "nightFrom": 18,
-    "nightTo": 8
+    "nightTo": 8,
+    "vat": 0.25
   },
   "namnsdag": {
     "family": [
