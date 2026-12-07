@@ -17,15 +17,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Steg 1: rendera bilden och ladda upp den
   build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -33,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: Cacha Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('package-lock.json') }}
@@ -51,9 +49,28 @@ jobs:
           SECRET_PATH: ${{ secrets.SECRET_PATH }}
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
+  # Steg 2: publicera i ett eget jobb. Ligger uppladdning och publicering i samma jobb
+  # hittar deploy-pages ibland inte bilden ("No artifacts named github-pages were found").
+  # Misslyckas första försöket görs ett nytt efter en kort paus, så att tillfälliga
+  # störningar hos GitHub inte ger ett felmejl.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy2.outputs.page_url || steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 20
+
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
